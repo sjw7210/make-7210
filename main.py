@@ -1,85 +1,98 @@
 import json,os,sys,urllib.request,urllib.error
-U=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("no url")
+U=os.environ.get("MAKEFUN_ENV_URL") or sys.exit(1)
 F="abcdefgh"
 def post(p,b):
  r=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
  try:
   with urllib.request.urlopen(r) as x:return json.load(x)
  except urllib.error.HTTPError as e:sys.exit(str(e.code))
-def board(s):
- o={}
- for i,c in enumerate(s.split()[0]):
-  if c==".":continue
-  r=i//4;f=(i%4)*2+r%2;o[f*10+r+1]=c
- return o
-def gen(b,me):
- jumps=[];steps=[]
- for p,c in b.items():
-  if c.isupper()!=me:continue
-  king=c.islower();f,r=divmod(p,10)
-  ds=[(1,1),(1,-1),(-1,1),(-1,-1)] if king else ([(1,1),(1,-1)] if me else [(-1,1),(-1,-1)])
-  for df,dr in ds:
-   nf,nr=f+df,r+dr
-   if not(0<=nf<8 and 1<=nr<=8):continue
-   q=nf*10+nr
-   if q not in b:
-    if not king or True:
-     if not jumps:steps.append((p,q,c))
-   elif b[q].isupper()!=me:
-    jf,jr=nf+df,nr+dr;j=jf*10+jr
-    if 0<=jf<8 and 1<=jr<=8 and j not in b:
-     nb=dict(b);del nb[p];del nb[q];nb[j]=c
-     if not king and jr==(1 if me else 8):nb[j]=c.lower()
-     for end in jump_end(nb,j,me):jumps.append((p,)+end)
- if jumps:return [(a,)+t for a,*t in jumps]
- return steps
-def jump_end(b,p,me):
- king=b[p].islower();f,r=divmod(p,10)
- ds=[(1,1),(1,-1),(-1,1),(-1,-1)] if king else ([(1,1),(1,-1)] if me else [(-1,1),(-1,-1)])
- out=[]
- for df,dr in ds:
-  nf,nr=f+df,r+dr
-  if not(0<=nf<8 and 1<=nr<=8):continue
-  q=nf*10+nr;jf,jr=nf+df,nr+dr;j=jf*10+jr
-  if q in b and b[q].isupper()!=me and 0<=jf<8 and 1<=jr<=8 and j not in b:
-   nb=dict(b);del nb[p];del nb[q];nb[j]=b[p]
-   if not king and jr==(1 if me else 8):nb[j]=b[p].lower()
-   out+=[(j,)+e for e in jump_end(nb,j,me)]
- return out or [(p,)]
-def apply(b,m):
- nb=dict(b);pc=nb.pop(m[0],'?');pj=m[-1]
- for k in m[1:-1]:nb.pop(k,None)
- nb[pj]=pc.lower() if (pc.isupper() and pj%10==(1 if pc.isupper() else 8)) else pc
+def idx(s):return (int(s[1])-1)*4+F.index(s[0])//2
+def name(i):return F[(i%4)*2+i//4%2]+str(i//4+1)
+def parse(pos):
+ a=pos.split()[0];bd=['.']*32
+ for i,c in enumerate(a):
+  if c!='.':bd[i]=c
+ return bd,pos.split()[1].upper()=='B'
+def dest(i,j):return j in (i+5,i+3,i-3,i-5) and abs(j//4-i//4)==1
+def gen(bd,blk):
+ jump=[];step=[]
+ own=lambda c: c in 'bB' if blk else c in 'wW'
+ kings=lambda c:c in 'BW'
+ for i,c in enumerate(bd):
+  if not own(c):continue
+  rows=[r for r in (-1,1)] if kings(c) else ([1] if blk else [-1])
+  for dr in rows:
+   for dc in (-1,1):
+    r=i//4+dr;f=i%4*2+i//4%2+dc
+    if not(0<=r<8 and 0<=f<8 and f%2==r%2):continue
+    j=r*4+f//2
+    if bd[j]=='.':
+     if not jump:step.append((i,j))
+    elif not own(bd[j]):
+     r2=i//4+2*dr;f2=i%4*2+i//4%2+2*dc
+     if 0<=r2<8 and 0<=f2<8 and f2%2==r2%2:
+      k=r2*4+f2//2
+      if bd[k]=='.':
+       nb=bd[:];nb[i]='.';nb[j]='.';nb[k]=c
+       if not kings(c) and r2==(7 if blk else 0):nb[k]=c.upper()
+       for end in ch(nb,k,blk):jump.append((i,)+end)
+ return jump or step
+def ch(bd,i,blk):
+ own=lambda c: c in 'bB' if blk else c in 'wW';kings=lambda c:c in 'BW'
+ r=i//4;f=i%4*2+i//4%2;out=[]
+ for dr in ((-1,1) if kings(bd[i]) else ([1] if blk else [-1])):
+  for dc in (-1,1):
+   r2=r+dr;f2=f+dc
+   if not(0<=r2<8 and 0<=f2<8 and f2%2==r2%2):continue
+   j=r2*4+f2//2
+   if bd[j] in 'bBwW' and not own(bd[j]):
+    r3=r+2*dr;f3=f+2*dc
+    if 0<=r3<8 and 0<=f3<8 and f3%2==r3%2:
+     k=r3*4+f3//2
+     if bd[k]=='.':
+      nb=bd[:];nb[i]='.';nb[j]='.';nb[k]=bd[i]
+      if not kings(bd[i]) and r3==(7 if blk else 0):nb[k]=bd[i].upper()
+      out+=[(k,)+e for e in ch(nb,k,blk)]
+ return out or [(i,)]
+def apply(bd,m):
+ nb=bd[:];pc=nb[m[0]];nb[m[0]]='.'
+ for k in m[1:-1]:nb[k]='.'
+ j=m[-1]
+ nb[j]=pc.upper() if (pc.islower() and j//4==(7 if pc=='b' else 0)) else pc
  return nb
-def ev(b):
+def ev(bd):
  s=0
- for p,c in b.items():
-  r=p%10;v=100 if c.isupper() else 300
-  v+= (r-1) if c.isupper() else (8-r)
-  s+= v if c.isupper() else -v
+ for i,c in enumerate(bd):
+  if c=='.':continue
+  r=i//4;v=100 if c in 'bB' else -100
+  if c=='B':v+=150
+  if c=='W':v-=150
+  v+= r if c in 'bB' else -(7-r)
+  s+=v
  return s
-def ab(b,me,d,a,z):
- if d==0:return ev(b)
- best=-1e9 if me else 1e9
- for m in gen(b,me):
-  v=ab(apply(b,m),not me,d-1,a,z)
-  if me:
+def ab(bd,blk,d,a,z):
+ if d==0:return ev(bd)
+ ms=gen(bd,blk)
+ if not ms:return -99999 if blk else 99999
+ best=-99999 if blk else 99999
+ for m in ms:
+  v=ab(apply(bd,m),not blk,d-1,a,z)
+  if blk:
    if v>best:best=v
-   a=max(a,best)
+   if best>a:a=best
   else:
    if v<best:best=v
-   z=min(z,best)
+   if best<z:z=best
   if a>=z:break
  return best
 def choose(pos,legal):
- b=board(pos);me=pos.split()[1].upper()=="B"
- bm=legal[0];bv=-1e9 if me else 1e9
- for m in legal:
-  sq=[int(m[i:i+2]) for i in range(0,len(m),2)]
-  v=ab(apply(b,tuple(sq)),not me,4,-1e9,1e9)
-  if (me and v>bv) or (not me and v<bv):bv,bm=v,m
+ bd,blk=parse(pos);bm=legal[0];bv=-99999 if blk else 99999
+ for mv in legal:
+  m=tuple(idx(mv[i:i+2]) for i in range(0,len(mv),2))
+  v=ab(apply(bd,m),not blk,4,-99999,99999)
+  if (blk and v>bv) or (not blk and v<bv):bv,bm=v,mv
  return bm
-while 1:
+while True:
  g=post("/game",{})
  if g["status"]=="done":break
  while g["status"]=="your_move":

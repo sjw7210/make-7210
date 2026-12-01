@@ -67,7 +67,7 @@ def ev(bd):
  for i,c in enumerate(bd):
   if c=='.':continue
   r=i//4;v=300 if c in 'BW' else 100
-  v+= (r*3) if c in 'bB' else ((7-r)*3)
+  v+= ((7-r)*2) if c in 'bB' else (r*2)
   s+=v if c in 'bB' else -v
  return s
 TT={}

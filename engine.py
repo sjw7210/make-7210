@@ -62,40 +62,48 @@ def apply(bd,m):
  for k in m[1:-1]:nb[k]='.'
  j=m[-1];nb[j]=pc.upper() if (pc.islower() and j//4==(7 if pc=='b' else 0)) else pc
  return nb
+P={}
+for c in 'bBwW':
+ t=[0]*32
+ for i in range(32):
+  r=i//4;f=i%4*2+i//4%2
+  w=c in 'wW';a=r if not w else 7-r
+  if c in 'BW':v=175+(2 if 1<f<6 else -2 if f in (0,7) else 0)
+  else:v=100+4*a+a*a//2+(2 if 1<f<6 else 0)+(6 if a==0 else 0)
+  t[i]=-v if w else v
+ P[c]=t
 def ev(bd):
  s=0
  for i,c in enumerate(bd):
-  if c=='.':continue
-  r=i//4;v=300 if c in 'BW' else 100
-  v+= ((7-r)*2) if c in 'bB' else (r*2)
-  s+=v if c in 'bB' else -v
+  if c!='.':s+=P[c][i]
  return s
 TT={}
 def ab(bd,s,d,a,z,p=0):
  if d<=0:return ev(bd)
  key=(''.join(bd),s,d)
- v0=TT.get(key)
- if v0 is not None:return v0
+ t=TT.get(key)
+ if t:
+  v,fl=t
+  if fl==0 or (fl==1 and v>=z) or (fl==2 and v<=a):return v
  ms=gen(bd,s)
  if not ms:return -100000 if s else 100000
  ms.sort(key=lambda m:-len(m))
  best=-100000 if s else 100000
+ fl=0
  for m in ms:
   v=ab(apply(bd,m),not s,d-1,a,z,p+1)
+  if (s and v>best) or (not s and v<best):best=v
   if s:
-   if v>best:best=v
    if best>a:a=best
-  else:
-   if v<best:best=v
-   if best<z:z=best
-  if a>=z:break
- TT[key]=best
+  elif best<z:z=best
+  if a>=z:fl=1 if s else 2;break
+ TT[key]=(best,fl)
  return best
 def choose(pos,legal):
  bd,s=parse(pos);bm=legal[0];bv=-100000 if s else 100000
  for mv in legal:
   m=tuple(idx(mv[i:i+2]) for i in range(0,len(mv),2))
-  v=ab(apply(bd,m),not s,7,-100000,100000)
+  v=ab(apply(bd,m),not s,8,-100000,100000)
   if (s and v>bv) or (not s and v<bv):bv,bm=v,mv
  TT.clear()
  return bm

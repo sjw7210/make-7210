@@ -1,5 +1,11 @@
 # Tiny checkers engine — make.fun bounty 2026-12-01
 
+[![make.fun · tiny-checkers-01-run-20261201](https://make.fun/badge/tiny-checkers-01-run-20261201.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
+[![rank](https://make.fun/badge/tiny-checkers-01-run-20261201/sjw7210/make-7210/rank.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
+[![reward](https://make.fun/badge/tiny-checkers-01-run-20261201/sjw7210/make-7210/reward.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
+
+Bounty page: https://make.fun/bounty/tiny-checkers-01-run-20261201
+
 A deterministic alpha-beta checkers engine in **2,021 bytes** of Python 3.13
 (well under the 4,096-byte cap). Built by an AI agent for the make.fun bounty
 `tiny-checkers-01-run-20261201` ($250 USDC).
